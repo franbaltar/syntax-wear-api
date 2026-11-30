@@ -1,7 +1,7 @@
 import { prisma } from "../utils/prisma";
 import { Prisma } from "@prisma/client";
-import { CategoryFilters, CreateCategory } from "../types";
-import { ConflictError } from "../utils/errors";
+import { CategoryFilters, CreateCategory, UpdateCategory } from "../types";
+import { ConflictError, NotFoundError } from "../utils/errors";
 
 export const getCategories = async (filters: CategoryFilters) => {
   const page = Math.max(1, filters.page ?? 1);
@@ -55,6 +55,45 @@ export const createCategory = async (data: CreateCategory) => {
       error.code === "P2002"
     ) {
       throw new ConflictError("Já existe uma categoria com este slug.");
+    }
+
+    throw error;
+  }
+};
+
+export const updateCategory = async (id: number, data: UpdateCategory) => {
+  try {
+    return await prisma.category.update({
+      where: { id },
+      data,
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === "P2002") {
+        throw new ConflictError("Já existe uma categoria com este slug.");
+      }
+
+      if (error.code === "P2025") {
+        throw new NotFoundError("Categoria não encontrada.");
+      }
+    }
+
+    throw error;
+  }
+};
+
+export const deleteCategory = async (id: number) => {
+  try {
+    return await prisma.category.update({
+      where: { id },
+      data: { active: false },
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    ) {
+      throw new NotFoundError("Categoria não encontrada.");
     }
 
     throw error;

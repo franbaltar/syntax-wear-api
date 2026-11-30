@@ -1,13 +1,17 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import {
   createCategory as saveCategory,
+  deleteCategory as deactivateCategory,
   getCategories as listCategories,
   getCategoryById as findCategoryById,
+  updateCategory as saveCategoryChanges,
 } from "../services/categories.service";
-import { CategoryFilters, CreateCategory } from "../types";
+import { CategoryFilters, CreateCategory, UpdateCategory } from "../types";
 import {
+  categoryIdSchema,
   categoryFiltersSchema,
   createCategorySchema,
+  updateCategorySchema,
 } from "../utils/validators";
 import slugify from "slugify";
 
@@ -39,4 +43,38 @@ export const createNewCategory = async (
   });
 
   reply.status(201).send(category);
+};
+
+export const updateExistingCategory = async (
+  request: FastifyRequest<{
+    Params: { id: string };
+    Body: UpdateCategory;
+  }>,
+  reply: FastifyReply,
+) => {
+  const { id } = categoryIdSchema.parse(request.params);
+  const body = updateCategorySchema.parse(request.body);
+
+  const category = await saveCategoryChanges(id, {
+    ...body,
+    ...(body.name !== undefined && {
+      slug: slugify(body.name, {
+        lower: true,
+        strict: true,
+        locale: "pt",
+      }),
+    }),
+  });
+
+  reply.status(200).send(category);
+};
+
+export const deleteExistingCategory = async (
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) => {
+  const { id } = categoryIdSchema.parse(request.params);
+  await deactivateCategory(id);
+
+  reply.status(200).send({ message: "Categoria desativada com sucesso." });
 };

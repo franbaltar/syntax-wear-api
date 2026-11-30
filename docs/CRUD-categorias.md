@@ -10,7 +10,7 @@ Este documento organiza a implementação do CRUD de categorias e do vínculo ob
 - Preservar os produtos existentes criando a categoria `Sem categoria` (`slug: sem-categoria`) e associando-os a ela durante a migration. O seed também deve garantir essa categoria.
 - Manter `GET /categories` público. As operações administrativas em `/admin/categories` exigirão JWT e role `ADMIN`.
 - O JWT atual contém `userId`, não a role; a autorização deve consultar a role atual do usuário no banco e responder `401` sem autenticação e `403` para usuário autenticado sem permissão.
-- Não permitir excluir uma categoria enquanto houver produtos vinculados; usar restrição de chave estrangeira, sem exclusão em cascata ou soft delete.
+- Excluir categorias por soft delete, definindo `active: false`. O registro e os vínculos com produtos são preservados.
 - Pedidos, checkout, upload e outras funcionalidades futuras do PRD não fazem parte deste escopo.
 
 ## Etapas
@@ -35,7 +35,7 @@ Este documento organiza a implementação do CRUD de categorias e do vínculo ob
 
 - Criar `src/controllers/categories.controller.ts` no padrão de `src/controllers/products.controller.ts`.
 - Validar entradas, chamar somente o service e montar respostas HTTP para listar, obter, criar, atualizar e excluir.
-- Prever `201` na criação, `200` nas operações concluídas, `400` para entrada inválida, `404` para recurso inexistente e `409` para slug duplicado ou exclusão de categoria vinculada.
+- Prever `201` na criação, `200` nas operações concluídas, `400` para entrada inválida, `404` para recurso inexistente e `409` para slug duplicado.
 
 ### 4. Rotas e integração
 
@@ -59,6 +59,6 @@ Este documento organiza a implementação do CRUD de categorias e do vínculo ob
 1. `npx prisma validate` e `npm run prisma:generate` concluem sem erro.
 2. Com `DATABASE_URL` configurada, a migration aplica sem perder produtos existentes; todos ficam associados à categoria padrão e a FK é obrigatória.
 3. `npm run build` conclui após as alterações TypeScript.
-4. Smoke tests confirmam: listagem pública sem JWT; escrita e operações administrativas com ADMIN; `401` sem token; `403` para role sem permissão; `404` para IDs inexistentes; `409` para slug duplicado e tentativa de excluir categoria vinculada; criação/atualização de produto com categoria e filtro por `categoryId`.
+4. Smoke tests confirmam: listagem pública sem JWT; escrita e operações administrativas com ADMIN; `401` sem token; `403` para role sem permissão; `404` para IDs inexistentes; `409` para slug duplicado; soft delete define `active: false` sem remover o registro nem os produtos vinculados; criação/atualização de produto com categoria e filtro por `categoryId`.
 
 Não há script de testes configurado e `tests/` está vazio; os smoke tests devem ser executados manualmente até existir uma suíte automatizada.

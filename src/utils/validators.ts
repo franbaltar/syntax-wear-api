@@ -11,6 +11,20 @@ export const createCategorySchema = z.object({
   description: z.string().trim().optional(),
 });
 
+export const updateCategorySchema = z
+  .object({
+    name: z.string().trim().min(1, "Nome da categoria é obrigatório").optional(),
+    description: z.string().trim().nullable().optional(),
+    active: z.boolean().optional(),
+  })
+  .refine((data) => Object.values(data).some((value) => value !== undefined), {
+    message: "Informe ao menos um campo para atualizar",
+  });
+
+export const categoryIdSchema = z.object({
+  id: z.coerce.number().int().min(1, "ID de categoria inválido"),
+});
+
 export const loginSchema = z.object({
   email: z.email("Email inválido"),
   password: z.string().min(6, "Senha deve ter no mínimo 6 caracteres"),

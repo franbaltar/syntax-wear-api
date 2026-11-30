@@ -1,6 +1,6 @@
 import { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 import z, { ZodError } from "zod";
-import { ConflictError } from "../utils/errors";
+import { ConflictError, NotFoundError } from "../utils/errors";
 
 export const setErrorHandler = (
   error: FastifyError,
@@ -8,6 +8,10 @@ export const setErrorHandler = (
   reply: FastifyReply,
 ) => {
   if (error instanceof ConflictError) {
+    return reply.status(error.statusCode).send({ message: error.message });
+  }
+
+  if (error instanceof NotFoundError) {
     return reply.status(error.statusCode).send({ message: error.message });
   }
 
