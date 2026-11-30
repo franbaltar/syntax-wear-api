@@ -1,6 +1,7 @@
 import { prisma } from "../utils/prisma";
 import { Prisma } from "@prisma/client";
-import { CategoryFilters } from "../types";
+import { CategoryFilters, CreateCategory } from "../types";
+import { ConflictError } from "../utils/errors";
 
 export const getCategories = async (filters: CategoryFilters) => {
   const page = Math.max(1, filters.page ?? 1);
@@ -43,4 +44,19 @@ export const getCategoryById = async (id: number) => {
   }
 
   return category;
+};
+
+export const createCategory = async (data: CreateCategory) => {
+  try {
+    return await prisma.category.create({ data });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      throw new ConflictError("Já existe uma categoria com este slug.");
+    }
+
+    throw error;
+  }
 };

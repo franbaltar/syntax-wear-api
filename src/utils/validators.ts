@@ -6,6 +6,11 @@ export const categoryFiltersSchema = z.object({
   search: z.string().optional(),
 });
 
+export const createCategorySchema = z.object({
+  name: z.string().trim().min(1, "Nome da categoria é obrigatório"),
+  description: z.string().trim().optional(),
+});
+
 export const loginSchema = z.object({
   email: z.email("Email inválido"),
   password: z.string().min(6, "Senha deve ter no mínimo 6 caracteres"),
